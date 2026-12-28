@@ -22,7 +22,10 @@ PINECONE_INDEX = os.environ.get(
     "PINECONE_INDEX",
     "rag-index"
 )
-
+PINECONE_NAMESPACE = os.environ.get(
+    "PINECONE_NAMESPACE",
+    "rag-documents"
+)
 
 # =========================================================
 # S3

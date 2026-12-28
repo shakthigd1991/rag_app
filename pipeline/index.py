@@ -1,57 +1,52 @@
+
+import logging
+
 from pinecone import Pinecone
-from langchain_openai import OpenAIEmbeddings
+
 from langchain_pinecone import PineconeVectorStore
 
+from pipeline.embeddings import embeddings
+
 from config import (
-    OPENAI_API_KEY,
     PINECONE_API_KEY,
     PINECONE_INDEX,
-    EMBED_MODEL,
+    PINECONE_NAMESPACE
 )
 
-
-# =========================================================
-# Embeddings
-# =========================================================
-
-embeddings = OpenAIEmbeddings(
-    model=EMBED_MODEL,
-    api_key=OPENAI_API_KEY,
-)
+logger = logging.getLogger(__name__)
 
 
-# =========================================================
-# Pinecone client
-# =========================================================
-
+# Pinecone Client
 pc = Pinecone(
     api_key=PINECONE_API_KEY
 )
 
 
-# =========================================================
-# Verify index
-# =========================================================
+# Pinecone Index
+index = pc.Index(
+    PINECONE_INDEX
+)
 
-existing_indexes = [
-    index["name"]
-    for index in pc.list_indexes()
-]
 
-if PINECONE_INDEX not in existing_indexes:
+# Vector Store
+vector_store = PineconeVectorStore(
+    index=index,
+    embedding=embeddings,
+    namespace=PINECONE_NAMESPACE
+)
 
-    raise RuntimeError(
-        f"Pinecone index '{PINECONE_INDEX}' "
-        f"does not exist. Available indexes: "
-        f"{existing_indexes}"
+
+# Store Documents
+def store_documents(documents, ids):
+
+    vector_store.add_documents(
+        documents=documents,
+        ids=ids
     )
 
+    logger.info(
+        "Stored %d documents in Pinecone",
+        len(documents)
+    )
 
-# =========================================================
-# Vector store
-# =========================================================
-
-vector_store = PineconeVectorStore(
-    index_name=PINECONE_INDEX,
-    embedding=embeddings,
-)
+    return len(documents)
